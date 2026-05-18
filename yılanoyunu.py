@@ -53,6 +53,17 @@ def gameLoop():
     x = width / 2
     y = height / 2
 
+    # 🔥 Yem patlama (görsel parçacıklar)
+    # Her parçacık: [px, py, vx, vy, life, size, color]
+    particles = []
+    particle_colors = [
+        (255, 120, 60),
+        (255, 80, 30),
+        (255, 180, 80),
+        (230, 60, 20),
+    ]
+
+
     x_change = 0
     y_change = 0
 
@@ -66,7 +77,10 @@ def gameLoop():
 
     speed = snake_speed
 
+    max_score = 0
+
     while not game_over:
+
 
         while game_close:
             dis.fill(black)
@@ -124,6 +138,7 @@ def gameLoop():
 
         # Yem yeme
         if x == foodx and y == foody:
+            # Yem koordinatlarını yenile
             foodx = round(random.randrange(0, width - snake_block) / 10.0) * 10.0
             foody = round(random.randrange(0, height - snake_block) / 10.0) * 10.0
             snake_length += 1
@@ -131,11 +146,52 @@ def gameLoop():
             # 🔥 hız artışı
             speed += 0.5
 
+            # 🎉 Görsel patlama efekti (küçük daire parçacık)
+            # px,py merkez: mevcut baş pozisyonu
+            cx, cy = x, y
+            for _ in range(22):
+                angle = random.uniform(0, 6.28318)
+                power = random.uniform(2.0, 7.0)
+                vx = power * random.uniform(-1, 1)
+                vy = power * random.uniform(-1, 1)
+                life = random.randint(12, 24)  # frame ömrü
+                size = random.randint(3, 7)
+                color = random.choice(particle_colors)
+                particles.append([cx, cy, vx, vy, life, size, color])
+
+        # Parçacıkları güncelle + çiz
+        for p in particles[:]:
+            p[0] += p[2]
+            p[1] += p[3]
+            p[2] *= 0.92
+            p[3] *= 0.92
+            p[4] -= 1
+
+            if p[4] <= 0:
+                particles.remove(p)
+                continue
+
+            # alfa yok, ama boyut ve solmayı simüle etmek için rengi biraz koyulaştırıyoruz
+            fade = max(0, min(255, int(255 * (p[4] / 24))))
+            c = p[5]
+            col = (p[6][0] * fade // 255, p[6][1] * fade // 255, p[6][2] * fade // 255)
+            pygame.draw.circle(dis, col, (int(p[0]), int(p[1])), c)
+
         # ⏱️ süre
         elapsed_time = (pygame.time.get_ticks() - start_time) // 1000
 
-        show_score(snake_length - 1)
+
+        # Skor + rekor
+        current_score = snake_length - 1
+        if current_score > max_score:
+            max_score = current_score
+
+        show_score(current_score)
+        # Reki üstüne ek yazı
+        rek = font_style.render("Rekor: " + str(max_score), True, white)
+        dis.blit(rek, [10, 40])
         show_time(elapsed_time)
+
 
         pygame.display.update()
         clock.tick(speed)
